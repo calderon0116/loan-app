@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loan Management System (Online)</title>
+<style>
+:root{--navy:#17365d;--blue:#245b91;--bg:#f3f6fa;--line:#dce4ee;--muted:#64748b;--green:#16834a;--red:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:#172b4d}
+header{background:var(--navy);color:#fff;padding:20px max(18px,calc((100% - 1120px)/2))}
+.header-inner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0 0 5px}
+header p{margin:0;color:#d9e6f5;font-size:13px}
+.user-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#e2eefb}
+.sync-pill{background:#245b91;color:#fff;padding:5px 10px;border-radius:20px;font-weight:bold}
+main{max-width:1120px;margin:22px auto;padding:0 16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:0 2px 8px #18365d0a}
+.stat small{color:var(--muted)}
+.stat strong{display:block;font-size:24px;margin-top:8px}
+.green{color:var(--green)}
+.panel{margin-top:16px}
+.panel h2{font-size:17px;margin:0 0 14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.spread{justify-content:space-between}
+input,select,button{font:inherit}
+input,select{border:1px solid #cbd5e1;border-radius:8px;padding:11px;width:100%;background:#fff;color:#172b4d}
+.field{flex:1;min-width:170px}
+.field label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+button{border:0;border-radius:8px;padding:11px 14px;background:var(--navy);color:#fff;cursor:pointer;font-weight:600}
+button.secondary{background:#e8eef6;color:var(--navy)}
+button.ok-btn{background:#e8f6ed;color:var(--green)}
+button.danger{background:#fff0ef;color:var(--red)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}
+th{color:var(--muted);font-weight:600;background:#f8fafc}
+.badge{display:inline-block;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:bold;background:#eaf2ff;color:#245b91}
+.badge.overdue{background:#fff0ef;color:var(--red)}
+.badge.paid{background:#e8f6ed;color:var(--green)}
+.hidden{display:none!important}
+.muted{color:var(--muted);font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:24px}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions button{padding:7px 9px;font-size:12px}
+.modal{position:fixed;inset:0;background:#0b1d33a6;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal-card{background:white;border-radius:14px;padding:20px;width:min(560px,100%);max-height:90vh;overflow:auto}
+.modal-card h2{margin-top:0}
+.summary{background:#f5f8fc;border-radius:9px;padding:12px;margin:12px 0}
+.summary div{display:flex;justify-content:space-between;padding:5px 0;font-size:14px}
+footer{max-width:1120px;margin:16px auto 30px;padding:0 16px;color:var(--muted);font-size:12px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.nav button{background:#e8eef6;color:var(--navy)}
+.nav button.active{background:var(--navy);color:#fff}
+.cash-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cash-stat{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px}
+.cash-stat small{display:block;color:var(--muted);margin-bottom:8px}
+.cash-stat strong{font-size:21px}
+.cash-note{background:#fff8e8;border:1px solid #f3dfb3;border-radius:9px;padding:12px;color:#795514;font-size:12px;margin-top:14px}
+.bar-row{display:grid;grid-template-columns:125px 1fr 105px;gap:10px;align-items:center;margin:12px 0;font-size:13px}
+.bar-track{height:10px;background:#e8eef6;border-radius:20px;overflow:hidden}
+.bar-fill{height:100%;background:#245b91;border-radius:20px}
+.login-box{max-width:420px;margin:36px auto}
+.error-text{color:var(--red);font-size:12px;margin-top:10px}
+@media(max-width:760px){
+ .cash-grid{grid-template-columns:repeat(2,1fr)}
+ .bar-row{grid-template-columns:95px 1fr 85px;font-size:12px}
+ .grid{grid-template-columns:repeat(2,1fr)}
+ .stat strong{font-size:20px}
+ header h1{font-size:19px}
+}
+@media(max-width:460px){.cash-grid{grid-template-columns:1fr}}
+@media print{
+ body{background:white}
+ .no-print,header,.panel:not(.print-area),.modal{display:none!important}
+ .print-area{display:block!important;border:0;box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="header-inner">
+<div>
+<h1>Loan Management System</h1>
+<p>20% one-time interest · Weekly payments start 7 days after borrowing · 6-week term</p>
+</div>
+<div id="userBar" class="user-bar hidden no-print">
+<span class="sync-pill" id="syncStatus">Cloud Synced</span>
+<span id="userEmail"></span>
+<button type="button" class="secondary" style="padding:7px 11px;font-size:12px" onclick="logoutUser()">Sign Out</button>
+</div>
+</div>
+</header>
+
+<main>
+<section id="loginView" class="panel login-box">
+<h2>Sign In to Your Loan System</h2>
+<p class="muted">Use the email and password you created in Firebase Authentication.</p>
+<form id="loginForm" onsubmit="loginUser(event)">
+<div class="field" style="margin-bottom:12px">
+<label>Email</label>
+<input id="loginEmail" type="email" required placeholder="you@example.com">
+</div>
+<div class="field" style="margin-bottom:14px">
+<label>Password</label>
+<input id="loginPassword" type="password" required placeholder="Enter password">
+</div>
+<button type="submit" id="loginBtn" style="width:100%">Sign In</button>
+<div id="loginError" class="error-text hidden"></div>
+</form>
+</section>
+
+<div id="appContent" class="hidden">
+<nav class="nav no-print">
+<button id="tabDashboard" class="active" onclick="switchTab('dashboard')">Dashboard &amp; Borrowers</button>
+<button id="tabCashflow" onclick="switchTab('cashflow')">Profit &amp; Cash Flow</button>
+<button id="tabAudit" onclick="switchTab('audit')">Personal Use &amp; Audit Trail</button>
+</nav>
+
+<div id="dashboardView">
+<div class="grid">
+<div class="stat"><small>Total Capital Lent</small><strong id="capitalTotal">₱0.00</strong></div>
+<div class="stat"><small>Potential Interest</small><strong class="green" id="interestTotal">₱0.00</strong></div>
+<div class="stat"><small>Total Collections</small><strong id="collectionsTotal">₱0.00</strong></div>
+<div class="stat"><small>Outstanding Balance</small><strong id="outstandingTotal">₱0.00</strong></div>
+</div>
+
+<section class="panel no-print">
+<div class="row spread">
+<h2>Borrowers</h2>
+<button onclick="openBorrower()">+ Add Borrower</button>
+</div>
+<div class="row" style="margin-bottom:12px">
+<div class="field"><input id="search" placeholder="Search borrower name..." oninput="render()"></div>
+<button class="secondary" onclick="exportData()">Backup Data</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">Restore Backup</button>
+<input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)">
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Borrower</th><th>Principal</th><th>Total Due</th><th>Paid</th><th>Balance</th><th>Due Date</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="borrowerRows"></tbody>
+</table>
+</div>
+<div id="empty" class="empty">No borrowers yet. Select “Add Borrower” to begin.</div>
+</section>
+
+<section id="detailPanel" class="panel hidden no-print"></section>
+</div>
+
+<section id="cashflowView" class="hidden">
+<div class="grid">
+<div class="stat"><small>Projected Interest</small><strong class="green" id="cfInterest">₱0.00</strong></div>
+<div class="stat"><small>Payments Collected</small><strong id="cfCollections">₱0.00</strong></div>
+<div class="stat"><small>Capital Disbursed</small><strong id="cfCapital">₱0.00</strong></div>
+<div class="stat"><small>Outstanding Receivables</small><strong id="cfOutstanding">₱0.00</strong></div>
+</div>
+
+<section class="panel">
+<h2>Cash Flow Overview</h2>
+<div class="cash-grid">
+<div class="cash-stat"><small>Total cash received</small><strong id="cfInflow">₱0.00</strong></div>
+<div class="cash-stat"><small>Cash lent to borrowers</small><strong id="cfOutflow">₱0.00</strong></div>
+<div class="cash-stat"><small>Net cash movement</small><strong id="cfNet">₱0.00</strong></div>
+</div>
+<div class="cash-note">Net cash movement is calculated as payments collected minus capital disbursed. It is a cash movement indicator, not the same as accounting profit.</div>
+</section>
+
+<section class="panel">
+<h2>Portfolio Breakdown</h2>
+<div class="bar-row"><span>Capital lent</span><div class="bar-track"><div class="bar-fill" id="barCapital"></div></div><b id="labelCapital">₱0.00</b></div>
+<div class="bar-row"><span>Collected</span><div class="bar-track"><div class="bar-fill" id="barCollected"></div></div><b id="labelCollected">₱0.00</b></div>
+<div class="bar-row"><span>Outstanding</span><div class="bar-track"><div class="bar-fill" id="barOutstanding"></div></div><b id="labelOutstanding">₱0.00</b></div>
+</section>
+
+<section class="panel">
+<h2>Profit Summary</h2>
+<div class="cash-grid">
+<div class="cash-stat"><small>Potential interest from all loans</small><strong class="green" id="cfPotentialProfit">₱0.00</strong></div>
+<div class="cash-stat"><small>Loan accounts</small><strong id="cfLoanCount">0</strong></div>
+<div class="cash-stat"><small>Fully paid accounts</small><strong id="cfPaidCount">0</strong></div>
+</div>
+<div class="cash-note">Potential interest is the 20% one-time interest attached to all recorded loans. It is not necessarily profit already received.</div>
+</section>
+</section>
+
+<section id="auditView" class="hidden">
+<div class="grid">
+<div class="stat"><small>Loan Fund Used</small><strong id="auditUsedTotal">₱0.00</strong></div>
+<div class="stat"><small>Unreturned Balance</small><strong style="color:var(--red)" id="auditUnreturnedTotal">₱0.00</strong></div>
+<div class="stat"><small>Returned (Okay Na)</small><strong class="green" id="auditReturnedTotal">₱0.00</strong></div>
+<div class="stat"><small>Own Money Released</small><strong id="auditOwnMoneyTotal">₱0.00</strong></div>
+</div>
+
+<section class="panel">
+<h2>Log Personal Use / Own Money Released</h2>
+<form id="auditForm" onsubmit="saveAuditEntry(event)">
+<div class="row">
+<div class="field"><label>Entry Type</label>
+<select id="aType">
+<option value="loan_fund">Loan Fund Used / Released (To Return)</option>
+<option value="own_money">Own Money Released / Added</option>
+</select>
+</div>
+<div class="field"><label>Amount (₱)</label><input id="aAmount" type="number" min="0.01" step="0.01" required placeholder="500"></div>
+<div class="field"><label>Date</label><input id="aDate" type="date" required></div>
+<div class="field" style="flex:2;min-width:220px"><label>Notes / Purpose</label><input id="aNotes" required maxlength="250" placeholder="e.g. Personal expense or own money released"></div>
+</div>
+<div class="row" style="margin-top:12px">
+<button type="submit">+ Add Audit Entry</button>
+</div>
+</form>
+<div class="cash-note">This audit trail is kept strictly separate from Profit &amp; Cash Flow calculations. Click “Okay Na” on any entry once returned or settled to track what has already come back to you.</div>
+</section>
+
+<section class="panel">
+<div class="row spread">
+<h2>Audit Trail Log</h2>
+<div class="field" style="max-width:260px"><input id="auditSearch" placeholder="Search notes, type, or status..." oninput="renderAudit()"></div>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Date</th><th>Type</th><th>Notes</th><th>Amount</th><th>Returned</th><th>Remaining</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="auditRows"></tbody>
+</table>
+</div>
+<div id="auditEmpty" class="empty">No personal use or own money entries logged yet.</div>
+</section>
+</section>
+
+<section id="receipt" class="panel print-area hidden"></section>
+</div>
+</main>
+
+<footer>Records auto-save to Firebase Firestore when signed in. Use “Backup Data” periodically for an extra local copy.</footer>
+
+<div id="borrowerModal" class="modal hidden">
+<div class="modal-card">
+<div class="row spread"><h2>Add Borrower</h2><button class="secondary" onclick="closeModal('borrowerModal')">Close</button></div>
+<form id="borrowerForm" onsubmit="saveBorrower(event)">
+<div class="field" style="margin-bottom:12px">
+<label>Borrower name</label>
+<input id="bName" required maxlength="100" placeholder="Full name">
+</div>
+<div class="row">
+<div class="field"><label>Principal (₱)</label><input id="bPrincipal" type="number" min="0.01" step="0.01" required placeholder="1000"></div>
+<div class="field"><label>Date borrowed</label><input id="bDate" type="date" required></div>
+</div>
+<div class="summary" id="loanPreview"></div>
+<button type="submit">Save Borrower</button>
+</form>
+</div>
+</div>
+
+<div id="paymentModal" class="modal hidden">
+<div class="modal-card">
+<div class="row spread"><h2>Record Payment</h2><button class="secondary" onclick="closeModal('paymentModal')">Close</button></div>
+<form onsubmit="savePayment(event)">
+<p id="paymentBorrower" class="muted"></p>
+<div class="row">
+<div class="field"><label>Payment date (automatic)</label><input id="pDateDisplay" type="text" readonly></div>
+<div class="field"><label>Amount paid (₱)</label><input id="pAmount" type="number" min="0.01" step="0.01" required placeholder="Enter amount paid"></div>
+</div>
+<div class="field" style="margin:12px 0"><label>Notes (optional)</label><input id="pNotes" maxlength="200" placeholder="e.g. Cash payment"></div>
+<button type="submit">Save Payment</button>
+</form>
+</div>
+</div>
+
+<div id="renewModal" class="modal hidden">
+<div class="modal-card">
+<div class="row spread"><h2>Renew Loan</h2><button class="secondary" onclick="closeModal('renewModal')">Close</button></div>
+<form onsubmit="saveRenewal(event)">
+<p id="renewBorrower" class="muted"></p>
+<div class="row">
+<div class="field"><label>New loan amount (₱)</label><input id="rPrincipal" type="number" min="0.01" step="0.01" required placeholder="5000"></div>
+<div class="field"><label>Renewal date</label><input id="rDate" type="date" required></div>
+</div>
+<div class="summary" id="renewPreview"></div>
+<p class="muted">The previous remaining balance is deducted directly from the new loan amount to determine cash release. 20% interest is added to the full new loan amount, payable over 6 weeks.</p>
+<button type="submit">Confirm Renewal</button>
+</form>
+</div>
+</div>
+
+<div id="auditReturnModal" class="modal hidden">
+<div class="modal-card">
+<div class="row spread"><h2>Okay Na / Record Return</h2><button class="secondary" onclick="closeModal('auditReturnModal')">Close</button></div>
+<div class="summary" id="auditReturnSummary"></div>
+<form id="auditReturnForm" onsubmit="saveAuditReturn(event)">
+<div class="row">
+<div class="field"><label>Return date</label><input id="arDate" type="date" required></div>
+<div class="field"><label>Amount returned (₱)</label><input id="arAmount" type="number" min="0.01" step="0.01" required placeholder="Enter amount"></div>
+</div>
+<div class="field" style="margin:12px 0"><label>Return notes (optional)</label><input id="arNotes" maxlength="200" placeholder="e.g. Nabalik na sa'kin / Okay na"></div>
+<div class="row spread">
+<div class="row">
+<button type="submit" id="arSaveBtn">Save Return</button>
+<button type="button" class="secondary" id="arFullBtn" onclick="setFullReturnAmount()">Full Return (Okay Na)</button>
+</div>
+<button type="button" class="danger" id="arUndoBtn" onclick="undoAuditReturns()">Undo Returns</button>
+</div>
+</form>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBe_AtTI9JTMtsGi9rLMYu0P_16radgV1U",
+  authDomain: "loan-81801.firebaseapp.com",
+  projectId: "loan-81801",
+  storageBucket: "loan-81801.firebasestorage.app",
+  messagingSenderId: "1048584399134",
+  appId: "1:1048584399134:web:8f6ca1485293a3fd42410f",
+  measurementId: "G-J0MNFY94K7"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let data = [];
+let auditData = [];
+let currentUser = null;
+let unsubscribeDoc = null;
+let selectedId = null, paymentId = null, renewalId = null, auditReturnId = null;
+
+function setSyncStatus(text, isError = false) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  el.textContent = text;
+  el.style.background = isError ? 'var(--red)' : '#245b91';
+}
+
+function userDocRef() {
+  if (!currentUser) return null;
+  return doc(db, 'loanSystems', currentUser.uid);
+}
+
+async function saveToCloud() {
+  const ref = userDocRef();
+  if (!ref) return;
+  try {
+    setSyncStatus('Saving...');
+    await setDoc(ref, {
+      borrowers: data,
+      audit: auditData,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+    setSyncStatus('Cloud Synced');
+  } catch (err) {
+    console.error(err);
+    setSyncStatus('Sync Error', true);
+    alert('Hindi na-save sa Firestore. Pakicheck ang internet o Firestore rules mo.');
+  }
+}
+
+function persist() {
+  render();
+  saveToCloud();
+}
+
+function persistAudit() {
+  renderAudit();
+  saveToCloud();
+}
+
+window.loginUser = async function(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+  errEl.classList.add('hidden');
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (err) {
+    errEl.textContent = 'Invalid email or password.';
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  }
+};
+
+window.logoutUser = async function() {
+  if (unsubscribeDoc) {
+    unsubscribeDoc();
+    unsubscribeDoc = null;
+  }
+  await signOut(auth);
+};
+
+onAuthStateChanged(auth, (user) => {
+  currentUser = user;
+  const loginView = document.getElementById('loginView');
+  const appContent = document.getElementById('appContent');
+  const userBar = document.getElementById('userBar');
+  const userEmail = document.getElementById('userEmail');
+
+  if (unsubscribeDoc) {
+    unsubscribeDoc();
+    unsubscribeDoc = null;
+  }
+
+  if (user) {
+    loginView.classList.add('hidden');
+    appContent.classList.remove('hidden');
+    userBar.classList.remove('hidden');
+    userEmail.textContent = user.email || '';
+    setSyncStatus('Loading...');
+
+    const ref = userDocRef();
+    unsubscribeDoc = onSnapshot(ref, (snap) => {
+      if (snap.exists()) {
+        const docData = snap.data() || {};
+        data = Array.isArray(docData.borrowers) ? docData.borrowers : [];
+        auditData = Array.isArray(docData.audit) ? docData.audit : [];
+      } else {
+        data = [];
+        auditData = [];
+        setDoc(ref, { borrowers: [], audit: [], updatedAt: new Date().toISOString() });
+      }
+      setSyncStatus('Cloud Synced');
+      render();
+      renderAudit();
+      if (selectedId) {
+        const stillExists = data.some(b => b.id === selectedId);
+        if (stillExists) showDetail(selectedId);
+        else document.getElementById('detailPanel').classList.add('hidden');
+      }
+    }, (err) => {
+      console.error(err);
+      setSyncStatus('Sync Error', true);
+    });
+  } else {
+    data = [];
+    auditData = [];
+    loginView.classList.remove('hidden');
+    appContent.classList.add('hidden');
+    userBar.classList.add('hidden');
+  }
+});
+
+function id(){
+ return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+function money(n){
+ return new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(Number(n)||0);
+}
+function todayLocal(){
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function dateAdd(date,days){
+ let d=new Date(date+'T12:00:00');
+ d.setDate(d.getDate()+days);
+ return d.toISOString().slice(0,10);
+}
+function fmtDate(s){
+ if(!s)return '—';
+ return new Date(s+'T12:00:00').toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'});
+}
+function weeklyPaymentDates(startDate){
+ return Array.from({length:6},(_,i)=>dateAdd(startDate,(i+1)*7));
+}
+function paid(b){
+ return (b.payments||[]).reduce((s,p)=>s+Number(p.amount),0);
+}
+function balance(b){
+ return Math.max(0,b.total-paid(b));
+}
+function status(b){
+ if(b.renewedTo)return 'Renewed';
+ if(balance(b)<=0)return 'Fully Paid';
+ return todayLocal()>b.due?'Overdue':'Active';
+}
+function esc(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+window.render = function(){
+ const capital=data.reduce((s,b)=>s+Number(b.netReleased??b.principal),0);
+ const interest=data.reduce((s,b)=>s+Number(b.interest||0),0);
+ const collected=data.reduce((s,b)=>s+paid(b),0);
+ const outstanding=data.reduce((s,b)=>s+balance(b),0);
+
+ document.getElementById('capitalTotal').textContent=money(capital);
+ document.getElementById('interestTotal').textContent=money(interest);
+ document.getElementById('collectionsTotal').textContent=money(collected);
+ document.getElementById('outstandingTotal').textContent=money(outstanding);
+
+ updateCashflow(capital,interest,collected,outstanding);
+
+ const q=(document.getElementById('search').value||'').toLowerCase();
+ const rows=data.filter(b=>b.name.toLowerCase().includes(q)).sort((a,b)=>b.created-a.created);
+
+ document.getElementById('borrowerRows').innerHTML=rows.map(b=>{
+  const canTransact=!(b.renewedTo||balance(b)<=0);
+  return `
+  <tr>
+  <td><b>${esc(b.name)}</b></td>
+  <td>${money(b.principal)}</td>
+  <td>${money(b.total)}</td>
+  <td>${money(paid(b))}</td>
+  <td><b>${money(balance(b))}</b></td>
+  <td>${fmtDate(b.due)}</td>
+  <td><span class="badge ${status(b)==='Overdue'?'overdue':status(b)==='Fully Paid'?'paid':''}">${status(b)}</span></td>
+  <td><div class="actions">
+   <button onclick="showDetail('${b.id}')">View</button>
+   <button class="secondary" onclick="openPayment('${b.id}')" ${canTransact?'':'disabled'}>Pay</button>
+   <button class="secondary" onclick="openRenewal('${b.id}')" ${canTransact?'':'disabled'}>Renew</button>
+  </div></td>
+  </tr>`;
+ }).join('');
+
+ document.getElementById('empty').classList.toggle('hidden',rows.length>0);
+};
+
+window.switchTab = function(tab){
+ document.getElementById('dashboardView').classList.toggle('hidden',tab!=='dashboard');
+ document.getElementById('cashflowView').classList.toggle('hidden',tab!=='cashflow');
+ document.getElementById('auditView').classList.toggle('hidden',tab!=='audit');
+ document.getElementById('tabDashboard').classList.toggle('active',tab==='dashboard');
+ document.getElementById('tabCashflow').classList.toggle('active',tab==='cashflow');
+ document.getElementById('tabAudit').classList.toggle('active',tab==='audit');
+ if(tab==='audit')renderAudit();
+};
+
+function updateCashflow(capital,interest,collected,outstanding){
+ const net=collected-capital;
+ document.getElementById('cfInterest').textContent=money(interest);
+ document.getElementById('cfCollections').textContent=money(collected);
+ document.getElementById('cfCapital').textContent=money(capital);
+ document.getElementById('cfOutstanding').textContent=money(outstanding);
+ document.getElementById('cfInflow').textContent=money(collected);
+ document.getElementById('cfOutflow').textContent=money(capital);
+ const netEl=document.getElementById('cfNet');
+ netEl.textContent=money(net);
+ netEl.style.color=net>=0?'var(--green)':'var(--red)';
+ document.getElementById('cfPotentialProfit').textContent=money(interest);
+ document.getElementById('cfLoanCount').textContent=data.length;
+ document.getElementById('cfPaidCount').textContent=data.filter(b=>balance(b)<=0).length;
+
+ const max=Math.max(capital,collected,outstanding,1);
+ [['Capital',capital],['Collected',collected],['Outstanding',outstanding]].forEach(([key,value])=>{
+  document.getElementById('bar'+key).style.width=(value/max*100)+'%';
+  document.getElementById('label'+key).textContent=money(value);
+ });
+}
+
+function isOwnMoney(item){
+ return item.entryType==='own_money';
+}
+function auditReturnedAmount(item){
+ return (item.returns||[]).reduce((s,r)=>s+Number(r.amount||0),0);
+}
+function auditRemainingAmount(item){
+ return Math.max(0,Number(item.amount||0)-auditReturnedAmount(item));
+}
+function auditStatus(item){
+ if(auditRemainingAmount(item)<=0)return 'Okay Na';
+ return isOwnMoney(item)?'Own Money':'Unreturned';
+}
+
+window.renderAudit = function(){
+ const dateInput=document.getElementById('aDate');
+ if(dateInput&&!dateInput.value)dateInput.value=todayLocal();
+
+ const loanEntries=auditData.filter(x=>!isOwnMoney(x));
+ const ownEntries=auditData.filter(x=>isOwnMoney(x));
+
+ const totalUsed=loanEntries.reduce((s,x)=>s+Number(x.amount||0),0);
+ const totalReturned=auditData.reduce((s,x)=>s+Math.min(Number(x.amount||0),auditReturnedAmount(x)),0);
+ const totalUnreturned=loanEntries.reduce((s,x)=>s+auditRemainingAmount(x),0);
+ const totalOwnMoney=ownEntries.reduce((s,x)=>s+Number(x.amount||0),0);
+
+ document.getElementById('auditUsedTotal').textContent=money(totalUsed);
+ document.getElementById('auditUnreturnedTotal').textContent=money(totalUnreturned);
+ document.getElementById('auditReturnedTotal').textContent=money(totalReturned);
+ document.getElementById('auditOwnMoneyTotal').textContent=money(totalOwnMoney);
+
+ const q=(document.getElementById('auditSearch').value||'').toLowerCase();
+ const rows=auditData
+  .filter(x=>{
+   const st=auditStatus(x).toLowerCase();
+   const typeLabel=(isOwnMoney(x)?'own money':'loan fund').toLowerCase();
+   const retNotes=(x.returns||[]).map(r=>r.notes||'').join(' ').toLowerCase();
+   return (x.notes||'').toLowerCase().includes(q)||st.includes(q)||typeLabel.includes(q)||retNotes.includes(q);
+  })
+  .sort((a,b)=>b.created-a.created);
+
+ document.getElementById('auditRows').innerHTML=rows.map(x=>{
+  const own=isOwnMoney(x);
+  const rem=auditRemainingAmount(x);
+  const ret=auditReturnedAmount(x);
+  const st=auditStatus(x);
+  const lastRet=(x.returns||[]).slice(-1)[0];
+  const subNote=lastRet?`<div class="muted">Returned ${money(ret)} (${fmtDate(lastRet.date)})${lastRet.notes?' · '+esc(lastRet.notes):''}</div>`:'';
+  const badgeClass=st==='Okay Na'?'paid':(own?'':'overdue');
+  return `
+  <tr>
+   <td>${fmtDate(x.date)}</td>
+   <td>${own?'Own Money':'Loan Fund'}</td>
+   <td><b>${esc(x.notes)}</b>${subNote}</td>
+   <td>${money(x.amount)}</td>
+   <td>${money(ret)}</td>
+   <td><b>${money(rem)}</b></td>
+   <td><span class="badge ${badgeClass}">${st}</span></td>
+   <td><div class="actions">
+    <button type="button" class="ok-btn" onclick="openAuditReturn('${x.id}')">Okay Na</button>
+    <button type="button" class="danger" onclick="deleteAuditEntry('${x.id}')">Delete</button>
+   </div></td>
+  </tr>`;
+ }).join('');
+
+ document.getElementById('auditEmpty').classList.toggle('hidden',rows.length>0);
+};
+
+window.saveAuditEntry = function(e){
+ e.preventDefault();
+ const entryType=document.getElementById('aType').value;
+ const amount=Number(document.getElementById('aAmount').value);
+ const date=document.getElementById('aDate').value;
+ const notes=document.getElementById('aNotes').value.trim();
+ if(!amount||amount<=0||!date||!notes)return;
+
+ auditData.push({
+  id:id(),
+  entryType,
+  date,
+  amount,
+  notes,
+  returns:[],
+  created:Date.now()
+ });
+ persistAudit();
+ document.getElementById('aAmount').value='';
+ document.getElementById('aNotes').value='';
+ document.getElementById('aDate').value=todayLocal();
+};
+
+window.openAuditReturn = function(aid){
+ const item=auditData.find(x=>x.id===aid);
+ if(!item)return;
+ const rem=auditRemainingAmount(item);
+ const ret=auditReturnedAmount(item);
+ auditReturnId=aid;
+
+ const historyHtml=(item.returns||[]).length
+  ? `<div style="margin-top:8px;border-top:1px solid #dce4ee;padding-top:8px;font-size:12px"><b>Return History:</b><br>${(item.returns||[]).map(r=>`${fmtDate(r.date)} — ${money(r.amount)}${r.notes?' ('+esc(r.notes)+')':''}`).join('<br>')}</div>`
+  : '';
+
+ document.getElementById('auditReturnSummary').innerHTML=`
+  <div><span>Type</span><b>${isOwnMoney(item)?'Own Money':'Loan Fund'}</b></div>
+  <div><span>Purpose</span><b>${esc(item.notes)}</b></div>
+  <div><span>Original Amount</span><b>${money(item.amount)}</b></div>
+  <div><span>Returned</span><b class="green">${money(ret)}</b></div>
+  <div><span>Remaining</span><b style="color:${rem<=0?'var(--green)':'var(--red)'}">${money(rem)}</b></div>
+  ${historyHtml}`;
+
+ document.getElementById('arDate').value=todayLocal();
+ document.getElementById('arAmount').value=rem>0?rem.toFixed(2):'';
+ document.getElementById('arAmount').max=rem>0?rem.toFixed(2):'0.01';
+ document.getElementById('arAmount').disabled=rem<=0;
+ document.getElementById('arSaveBtn').disabled=rem<=0;
+ document.getElementById('arFullBtn').disabled=rem<=0;
+ document.getElementById('arUndoBtn').classList.toggle('hidden',!(item.returns||[]).length);
+ document.getElementById('arNotes').value='';
+ openModal('auditReturnModal');
+};
+
+window.setFullReturnAmount = function(){
+ const item=auditData.find(x=>x.id===auditReturnId);
+ if(!item)return;
+ const rem=auditRemainingAmount(item);
+ if(rem<=0)return;
+ document.getElementById('arAmount').value=rem.toFixed(2);
+ if(!document.getElementById('arNotes').value.trim()){
+  document.getElementById('arNotes').value='Nabalik na sa\'kin (Okay na)';
+ }
+};
+
+window.saveAuditReturn = function(e){
+ e.preventDefault();
+ const item=auditData.find(x=>x.id===auditReturnId);
+ if(!item)return;
+ const rem=auditRemainingAmount(item);
+ const amount=Number(document.getElementById('arAmount').value);
+ const date=document.getElementById('arDate').value;
+ const notes=document.getElementById('arNotes').value.trim();
+
+ if(rem<=0||!amount||amount<=0||amount>rem+0.001||!date){
+  alert('Enter an amount greater than zero and not more than the remaining balance.');
+  return;
+ }
+
+ const cleanAmount=Math.min(rem,Number(amount.toFixed(2)));
+ item.returns=item.returns||[];
+ item.returns.push({
+  id:id(),
+  date,
+  amount:cleanAmount,
+  notes
+ });
+ persistAudit();
+ closeModal('auditReturnModal');
+};
+
+window.undoAuditReturns = function(){
+ const item=auditData.find(x=>x.id===auditReturnId);
+ if(!item)return;
+ if(!confirm('Clear all recorded returns for this entry?'))return;
+ item.returns=[];
+ persistAudit();
+ closeModal('auditReturnModal');
+};
+
+window.deleteAuditEntry = function(aid){
+ if(!confirm('Delete this audit trail entry?'))return;
+ auditData=auditData.filter(x=>x.id!==aid);
+ persistAudit();
+};
+
+window.openBorrower = function(){
+ document.getElementById('bDate').value=todayLocal();
+ document.getElementById('bPrincipal').value='';
+ document.getElementById('bName').value='';
+ preview();
+ openModal('borrowerModal');
+};
+function preview(){
+ let p=Number(document.getElementById('bPrincipal').value)||0;
+ let d=document.getElementById('bDate').value;
+ document.getElementById('loanPreview').innerHTML=
+ `Interest (20%): <b>${money(p*.2)}</b><br>
+ Total due: <b>${money(p*1.2)}</b><br>
+ First payment: <b>${d?fmtDate(dateAdd(d,7)):'7 days after borrowing'}</b><br>
+ Weekly schedule: <b>${d?weeklyPaymentDates(d).map(fmtDate).join(' · '):'Every 7 days for 6 weeks'}</b><br>
+ Final due date: <b>${d?fmtDate(dateAdd(d,42)):'42 days after borrowing'}</b>`;
+}
+document.getElementById('bPrincipal').addEventListener('input',preview);
+document.getElementById('bDate').addEventListener('change',preview);
+
+window.saveBorrower = function(e){
+ e.preventDefault();
+ let p=Number(document.getElementById('bPrincipal').value);
+ let d=document.getElementById('bDate').value;
+ let name=document.getElementById('bName').value.trim();
+ if(!p||p<=0||!d||!name)return;
+
+ data.push({
+  id:id(),name,principal:p,netReleased:p,renewalDeduction:0,
+  rate:.2,interest:p*.2,total:p*1.2,date:d,firstPaymentDate:dateAdd(d,7),due:dateAdd(d,42),
+  payments:[],created:Date.now()
+ });
+ persist();
+ closeModal('borrowerModal');
+};
+
+window.openRenewal = function(bid){
+ const b=data.find(x=>x.id===bid);
+ if(!b)return;
+ if(b.renewedTo||balance(b)<=0){
+  alert('Only loans with an outstanding balance can be renewed.');
+  return;
+ }
+ renewalId=bid;
+ document.getElementById('renewBorrower').textContent=
+ `${b.name} · Previous remaining balance: ${money(balance(b))}`;
+ document.getElementById('rPrincipal').value='';
+ document.getElementById('rDate').value=todayLocal();
+ updateRenewPreview();
+ openModal('renewModal');
+};
+
+function updateRenewPreview(){
+ const p=Number(document.getElementById('rPrincipal').value)||0;
+ const old=data.find(x=>x.id===renewalId);
+ const previous=old?balance(old):0;
+ const interest=p*.20;
+ const total=p+interest;
+ const net=p-previous;
+ const d=document.getElementById('rDate').value;
+
+ document.getElementById('renewPreview').innerHTML=`
+ <div><span>New loan amount</span><b>${money(p)}</b></div>
+ <div><span>Less: previous remaining balance</span><b>${money(previous)}</b></div>
+ <div style="border-top:1px solid #dce4ee;margin-top:6px;padding-top:10px;padding-bottom:10px;border-bottom:1px solid #dce4ee">
+ <span><b>Cash to release</b></span>
+ <b style="color:${net<0?'var(--red)':'var(--green)'}">${money(net)}</b>
+ </div>
+ <div><span>20% interest on full new amount</span><b>${money(interest)}</b></div>
+ <div><span>New total due (6 weeks)</span><b>${money(total)}</b></div>
+ <div><span>First payment date</span><b>${d?fmtDate(dateAdd(d,7)):'—'}</b></div>
+ <div><span>Final due date</span><b>${d?fmtDate(dateAdd(d,42)):'—'}</b></div>`;
+}
+document.getElementById('rPrincipal').addEventListener('input',updateRenewPreview);
+document.getElementById('rDate').addEventListener('change',updateRenewPreview);
+
+window.saveRenewal = function(e){
+ e.preventDefault();
+ const old=data.find(x=>x.id===renewalId);
+ const p=Number(document.getElementById('rPrincipal').value);
+ const d=document.getElementById('rDate').value;
+
+ if(!old||!p||p<=0||!d||old.renewedTo||balance(old)<=0)return;
+
+ const previous=balance(old);
+ const interest=p*.20;
+ const total=p+interest;
+ const net=p-previous;
+
+ if(net<0){
+  alert('The new loan amount cannot be less than the previous remaining balance.');
+  return;
+ }
+
+ if(!confirm(`Confirm renewal?\nNew loan amount: ${money(p)}\nPrevious balance deducted: ${money(previous)}\nCash to release: ${money(net)}\nNew total due (with 20% interest): ${money(total)}`))return;
+
+ const newId=id();
+
+ old.payments.push({
+  id:id(),date:d,amount:previous,
+  notes:`Settled through renewal of new loan ${newId}`
+ });
+ old.renewedTo=newId;
+
+ data.push({
+  id:newId,name:old.name,principal:p,netReleased:net,
+  renewalDeduction:previous,renewedFrom:old.id,
+  rate:.2,interest,total,date:d,firstPaymentDate:dateAdd(d,7),due:dateAdd(d,42),
+  payments:[],created:Date.now()
+ });
+
+ persist();
+ closeModal('renewModal');
+ showDetail(newId);
+};
+
+window.openPayment = function(bid){
+ let b=data.find(x=>x.id===bid);
+ if(!b)return;
+ if(balance(b)<=0){
+  alert('This loan is already fully paid.');
+  return;
+ }
+ paymentId=bid;
+ document.getElementById('paymentBorrower').textContent=
+ `${b.name} · Remaining balance: ${money(balance(b))}`;
+ document.getElementById('pDateDisplay').value=fmtDate(todayLocal());
+ document.getElementById('pAmount').value='';
+ document.getElementById('pAmount').max=balance(b);
+ document.getElementById('pNotes').value='';
+ openModal('paymentModal');
+};
+
+window.savePayment = function(e){
+ e.preventDefault();
+ let b=data.find(x=>x.id===paymentId);
+ let a=Number(document.getElementById('pAmount').value);
+ let d=todayLocal();
+
+ if(!b||!a||a<=0||a>balance(b)){
+  alert('Enter a payment greater than zero and not more than the remaining balance.');
+  return;
+ }
+ if(d<b.date){
+  alert('Payment date cannot be before the loan date.');
+  return;
+ }
+
+ b.payments.push({
+  id:id(),date:d,amount:a,
+  notes:document.getElementById('pNotes').value.trim()
+ });
+
+ persist();
+ closeModal('paymentModal');
+ showDetail(b.id);
+};
+
+window.showDetail = function(bid){
+ let b=data.find(x=>x.id===bid);
+ if(!b)return;
+ selectedId=bid;
+
+ let panel=document.getElementById('detailPanel');
+ panel.classList.remove('hidden');
+
+ panel.innerHTML=`
+ <div class="row spread">
+ <h2>${esc(b.name)} — Loan Details</h2>
+ <div class="actions">
+ <button class="secondary" onclick="openRenewal('${b.id}')" ${b.renewedTo||balance(b)<=0?"disabled":""}>Renew Loan</button>
+ <button class="secondary" onclick="printReceipt('${b.id}')">Print Receipt</button>
+ <button class="danger" onclick="deleteBorrower('${b.id}')">Delete</button>
+ </div>
+ </div>
+
+ <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+ <div class="summary"><small>Principal</small><div><b>${money(b.principal)}</b></div></div>
+ <div class="summary"><small>Interest (20%)</small><div><b>${money(b.interest)}</b></div></div>
+ <div class="summary"><small>Total due</small><div><b>${money(b.total)}</b></div></div>
+ <div class="summary"><small>Total paid</small><div><b>${money(paid(b))}</b></div></div>
+ <div class="summary"><small>Remaining balance</small><div><b>${money(balance(b))}</b></div></div>
+ <div class="summary"><small>First payment date</small><div><b>${fmtDate(b.firstPaymentDate||dateAdd(b.date,7))}</b></div></div>
+ <div class="summary"><small>Due date / status</small><div><b>${fmtDate(b.due)} · ${status(b)}</b></div></div>
+ </div>
+
+ <h2>Weekly Payment Schedule</h2>
+ <p class="muted">Payments start 7 days after the loan date, then repeat every 7 days for 6 weeks.</p>
+ <div class="table-wrap">
+ <table>
+ <thead><tr><th>Week</th><th>Scheduled Payment Date</th><th>Amount (₱)</th><th>Notes</th><th>Action</th></tr></thead>
+ <tbody>${weeklyPaymentDates(b.date).map((d,i)=>{
+  const existing=(b.payments||[]).find(p=>Number(p.scheduleWeek)===i+1);
+  return `<tr>
+   <td><b>Week ${i+1}</b></td>
+   <td>${fmtDate(d)}</td>
+   <td><input id="weeklyAmount_${b.id}_${i+1}" type="number" min="0" step="0.01" placeholder="0.00" value="${existing?Number(existing.amount):''}" style="min-width:115px;width:100%" ${balance(b)<=0&&!existing?'disabled':''}></td>
+   <td><input id="weeklyNotes_${b.id}_${i+1}" type="text" maxlength="200" placeholder="Notes" value="${existing?esc(existing.notes||''):''}" style="min-width:150px;width:100%" ${balance(b)<=0&&!existing?'disabled':''}></td>
+   <td><button onclick="saveWeeklyPayment('${b.id}',${i+1},'${d}')" ${balance(b)<=0&&!existing?'disabled':''}>${existing?'Update':'Save'}</button></td>
+  </tr>`;
+ }).join('')}</tbody>
+ </table>
+ </div>
+
+ <p class="muted">Enter the payment amount and notes on the matching week, then click Save or Update. The scheduled dates are fixed automatically.</p>`;
+
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+};
+
+window.saveWeeklyPayment = function(bid,week,scheduledDate){
+ const b=data.find(x=>x.id===bid);
+ if(!b)return;
+ const amountInput=document.getElementById(`weeklyAmount_${bid}_${week}`);
+ const notesInput=document.getElementById(`weeklyNotes_${bid}_${week}`);
+ const amount=Number(amountInput.value);
+ const existingIndex=(b.payments||[]).findIndex(p=>Number(p.scheduleWeek)===week);
+ const oldAmount=existingIndex>=0?Number(b.payments[existingIndex].amount):0;
+ const otherPaid=paid(b)-oldAmount;
+ if(!amountInput.value||!Number.isFinite(amount)||amount<=0){
+  alert('Please enter an amount greater than zero.');
+  return;
+ }
+ if(otherPaid+amount>b.total){
+  alert(`The amount exceeds the remaining balance of ${money(b.total-otherPaid)}.`);
+  return;
+ }
+ const payment={
+  id:existingIndex>=0?b.payments[existingIndex].id:id(),
+  date:scheduledDate,
+  scheduledDate,
+  scheduleWeek:week,
+  amount,
+  notes:notesInput.value.trim()
+ };
+ if(existingIndex>=0)b.payments[existingIndex]=payment;
+ else b.payments.push(payment);
+ persist();
+ showDetail(bid);
+};
+
+window.deleteBorrower = function(bid){
+ if(!confirm('Delete this borrower and all payment history? This cannot be undone unless you have a backup.'))return;
+ data=data.filter(b=>b.id!==bid);
+ persist();
+ document.getElementById('detailPanel').classList.add('hidden');
+};
+
+window.printReceipt = function(bid){
+ let b=data.find(x=>x.id===bid);
+ if(!b)return;
+
+ let r=document.getElementById('receipt');
+ r.classList.remove('hidden');
+
+ r.innerHTML=`
+ <h2>Loan Payment Statement</h2>
+ <p><b>Borrower:</b> ${esc(b.name)}</p>
+ <p><b>Date borrowed:</b> ${fmtDate(b.date)} &nbsp; <b>Due date:</b> ${fmtDate(b.due)}</p>
+ <hr>
+ <p>Principal / new loan amount: ${money(b.principal)}</p>
+ <p>Interest (20% one-time): ${money(b.interest)}</p>
+ ${b.renewalDeduction?`
+ <p>Previous balance deducted: ${money(b.renewalDeduction)}</p>
+ <p>Net cash released: ${money(b.netReleased)}</p>`:''}
+ <p><b>Total due: ${money(b.total)}</b></p>
+ <h3>Payments</h3>
+ ${b.payments.map(p=>`<p>${fmtDate(p.date)} — ${money(p.amount)} ${esc(p.notes||'')}</p>`).join('')||'<p>No payments yet.</p>'}
+ <hr>
+ <h3>Total paid: ${money(paid(b))}</h3>
+ <h2>Remaining balance: ${money(balance(b))}</h2>
+ <p>Status: ${status(b)}</p>
+ <p class="muted">Generated from Loan Management System.</p>`;
+
+ window.print();
+ setTimeout(()=>r.classList.add('hidden'),500);
+};
+
+window.exportData = function(){
+ let payload={
+  version:2,
+  exportedAt:new Date().toISOString(),
+  borrowers:data,
+  audit:auditData
+ };
+ let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ let a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='loan-records-backup-'+todayLocal()+'.json';
+ a.click();
+ URL.revokeObjectURL(a.href);
+};
+
+window.importData = function(e){
+ let f=e.target.files[0];
+ if(!f)return;
+
+ let reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   let parsed=JSON.parse(reader.result);
+   let nextBorrowers=null;
+   let nextAudit=null;
+
+   if(Array.isArray(parsed)){
+    nextBorrowers=parsed;
+    nextAudit=[];
+   }else if(parsed&&typeof parsed==='object'&&Array.isArray(parsed.borrowers)){
+    nextBorrowers=parsed.borrowers;
+    nextAudit=Array.isArray(parsed.audit)?parsed.audit:[];
+   }else{
+    throw Error();
+   }
+
+   if(!confirm('Restore this backup? Current cloud borrower and audit trail records will be replaced.'))return;
+   data=nextBorrowers;
+   auditData=nextAudit;
+   persist();
+   renderAudit();
+   alert('Backup restored and synced to cloud.');
+  }catch(err){
+   alert('Invalid backup file.');
+  }
+  e.target.value='';
+ };
+ reader.readAsText(f);
+};
+
+window.openModal = function(id){
+ document.getElementById(id).classList.remove('hidden');
+};
+window.closeModal = function(id){
+ document.getElementById(id).classList.add('hidden');
+};
+</script>
+</body>
+</html>
