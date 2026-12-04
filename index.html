@@ -326,6 +326,43 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+// Idle auto-logout timer (15 minutes; palitan ang 15 kung gusto mo ng ibang minuto)
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+let idleTimer = null;
+
+function resetIdleTimer() {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+  }
+
+  if (auth.currentUser) {
+    idleTimer = setTimeout(async () => {
+      try {
+        if (typeof unsubscribeDoc === "function") {
+          unsubscribeDoc();
+        }
+        await signOut(auth);
+        alert("Na-sign out ka dahil 15 minutes nang walang aktibidad.");
+      } catch (err) {
+        console.error("Auto-logout error:", err);
+      }
+    }, IDLE_TIMEOUT_MS);
+  }
+}
+
+["mousemove", "mousedown", "keydown", "touchstart", "scroll"].forEach((evt) => {
+  window.addEventListener(evt, resetIdleTimer, { passive: true });
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    resetIdleTimer();
+  } else if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+});
+
 let data = [];
 let auditData = [];
 let currentUser = null;
