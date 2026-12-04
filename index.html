@@ -326,29 +326,55 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Idle auto-logout timer (15 minutes; palitan ang 15 kung gusto mo ng ibang minuto)
-const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+// Auto-logout kapag nag-exit/close ng tab o app (session persistence)
+setPersistence(auth, browserSessionPersistence).catch((err) => {
+  console.error("Persistence error:", err);
+});
+
+// Idle + background check para gumana kahit i-minimize o i-lock ang iPhone
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
+let lastActivityTime = Date.now();
 let idleTimer = null;
 
-function resetIdleTimer() {
-  if (idleTimer) {
-    clearTimeout(idleTimer);
-  }
-
-  if (auth.currentUser) {
-    idleTimer = setTimeout(async () => {
-      try {
-        if (typeof unsubscribeDoc === "function") {
-          unsubscribeDoc();
-        }
-        await signOut(auth);
-        alert("Na-sign out ka dahil 15 minutes nang walang aktibidad.");
-      } catch (err) {
-        console.error("Auto-logout error:", err);
-      }
-    }, IDLE_TIMEOUT_MS);
+async function forceAutoLogout() {
+  if (!auth.currentUser) return;
+  try {
+    if (typeof unsubscribeDoc === "function") {
+      unsubscribeDoc();
+    }
+    await signOut(auth);
+    alert("Na-sign out ka dahil 15 minutes nang walang aktibidad.");
+  } catch (err) {
+    console.error("Auto-logout error:", err);
   }
 }
+
+function resetIdleTimer() {
+  lastActivityTime = Date.now();
+  if (idleTimer) clearTimeout(idleTimer);
+
+  if (auth.currentUser) {
+    idleTimer = setTimeout(forceAutoLogout, IDLE_TIMEOUT_MS);
+  }
+}
+
+// I-check agad pagbalik sa app/tab kung lumampas na sa 15 minutes habang naka-exit
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && auth.currentUser) {
+    if (Date.now() - lastActivityTime >= IDLE_TIMEOUT_MS) {
+      forceAutoLogout();
+    } else {
+      resetIdleTimer();
+    }
+  }
+});
+
+// Opsyonal: subukang mag-sign out agad kapag isinara/iniwan ang page
+window.addEventListener("pagehide", () => {
+  if (auth.currentUser) {
+    signOut(auth);
+  }
+});
 
 ["mousemove", "mousedown", "keydown", "touchstart", "scroll"].forEach((evt) => {
   window.addEventListener(evt, resetIdleTimer, { passive: true });
