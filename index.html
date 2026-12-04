@@ -327,7 +327,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 // Idle auto-logout timer (15 minutes; palitan ang 15 kung gusto mo ng ibang minuto)
-const IDLE_TIMEOUT_MS = 1 * 60 * 1000;
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 let idleTimer = null;
 
 function resetIdleTimer() {
